@@ -1,0 +1,60 @@
+# HCMUT ERO Suite — Bộ Công Cụ Hợp Nhất Phòng Đối Ngoại ĐHBK
+
+> Phiên bản hiện hành: <!-- hcmut-ero-suite:version:start -->`4.1.5`<!-- hcmut-ero-suite:version:end -->
+> Gói cài đặt Windows (`amd64`): <!-- hcmut-ero-suite:package:start -->`HCMUT-ERO-Suite-4.1.5-windows-amd64.exe`<!-- hcmut-ero-suite:package:end -->
+
+Ứng dụng Desktop Windows (`10`/`11`, `amd64`) hợp nhất **7 công cụ nghiệp vụ Phòng Đối ngoại — Trường Đại học Bách khoa (ĐHQG-HCM)** trong một cửa sổ Electron duy nhất, vận hành ưu tiên ngoại tuyến (local-first) trên Core Daemon Python nhúng (`127.0.0.1`), SQLite WAL và kho khóa mã hóa Windows DPAPI, kèm **Executive Control Tower** (Trung tâm Tổng quan vòng đời chuyên gia & Radar cảnh báo) và **Bảng lệnh nhanh** (`Ctrl+K`).
+
+---
+
+## Kiến trúc Tổng quan (Localhost Multi-Module)
+
+- **Vỏ Desktop Electron & Node Bridges (`127.0.0.1`):** Quản lý vòng đời cửa sổ, phím tắt toàn cục (`Ctrl+K`, `Alt+1..7`, `Alt+Home`), nạp lười tối đa 3 phân hệ đồng thời (`MAX_WARM_VIEWS = 3`), vận hành **Kiểm tra NA2** và bridge cục bộ **Đối chiếu NA2** (`18781–18795`) với xác thực token phiên (`X-Suite-Token`).
+- **Core Daemon Python Nhúng (`127.0.0.1`, cổng `18765–18779`):** Đóng gói sẵn Python 3.13 độc lập cùng 5 phân hệ nghiệp vụ (`ero`, `visasync`, `visaextend`, `trcsync`, `gpldsync`), động cơ liên thông vòng đời nhân sự (`/_workflow/*`) và chỉ số tổng hợp cho Control Tower (`/_suite/*`).
+- **OCR Worker Tách biệt:** Khởi tạo theo nhu cầu khi quét PDF ảnh và tự giải phóng sau 180 giây không hoạt động.
+- **Lưu trữ & Bảo toàn Dữ liệu Người dùng (`%APPDATA%`):** Dữ liệu SQLite WAL, cấu hình và kho khóa DPAPI được lưu tại `%APPDATA%\HCMUT ERO Suite`, `%APPDATA%\HCMUT-ERO-Suite`, `%APPDATA%\VisaSync`, `%APPDATA%\VisaExtendSync`, `%APPDATA%\TRCSync`, `%APPDATA%\GPLDSync`; hỗ trợ sao lưu trực tuyến an toàn SQLite WAL và kiểm chứng tính toàn vẹn qua `--verify`.
+
+---
+
+## 7 Phân hệ Tích hợp
+
+### 01 · Kiểm định & Đối chiếu Hồ sơ NA2
+1. **Kiểm tra NA2 (OCR Hồ sơ)** (`Alt+1`) — Đọc PDF/DOCX và nhận dạng OCR MRZ + VIZ ngoại tuyến, phát hiện sai lệch họ tên, hộ chiếu, ngày sinh, quốc tịch và bản sao trùng lặp.
+2. **Đối chiếu NA2 ↔ Tờ khai Thị thực** (`Alt+2`) — Trích xuất kẻ bảng Vector PDF theo từng dòng nhân sự và hỗ trợ kiểm chứng độc lập bằng Google Gemini AI (tùy chọn dự phòng đa model).
+
+### 02 · Hệ sinh thái Đồng bộ Google Sheet (4 phân hệ)
+3. **VisaSync** (`Alt+3`) — Xin cấp Visa mới (sheet 16 cột `A–P`), tra cứu ngoại tuyến, quét thư mục và chống trùng hộ chiếu/tên đảo thứ tự.
+4. **VisaExtendSync** (`Alt+4`) — Gia hạn Thị thực NA5 (sheet 46 cột), nhận diện con dấu đỏ OpenCV và Hybrid OCR (Gemini Vision + RapidOCR).
+5. **TRCSync** (`Alt+5`) — Thẻ tạm trú sau GPLĐ NA6/NA8 (sheet 66 cột), bóc tách NA6/NA8/PA03, đối chiếu hạn hộ chiếu/GPLĐ và xem ảnh 2 cánh.
+6. **GPLDSync** (`Alt+6`) — Giấy phép lao động Mẫu 03 theo NĐ 219 (sheet 73 cột `A–BU` + Tab 41 Nhật ký nộp), RapidOCR kết quả từ chối và theo dõi đa lượt nộp.
+
+### 03 · Quản trị Cơ sở Dữ liệu Tổng thể
+7. **Quản trị CSDL ERO Pro** (`Alt+7`) — Lưu trữ tập trung 5 mảng công việc Đối ngoại (Đoàn vào, Hợp đồng, Ký kết MoU, Đoàn ra, Hội nghị quốc tế) trên SQLite WAL với lịch sử kiểm toán, thùng rác khôi phục, nhập tài liệu AI, xuất/nhập Excel đa tầng và đồng bộ 2 chiều qua Google Apps Script Bridge.
+
+---
+
+## Cài đặt, Kiểm chứng Phiên bản & SHA-256
+
+### 1. Cài đặt trên Windows 10/11 (`amd64`)
+1. Tải gói cài đặt NSIS Unicode từ mục GitHub Releases: tên tệp theo chuẩn `HCMUT-ERO-Suite-<Version>-windows-amd64.exe` cùng tệp `checksums.txt` và `change.md`.
+2. Khuyến nghị kiểm tra mã băm SHA-256 trước khi chạy bộ cài:
+   ```powershell
+   Get-FileHash .\HCMUT-ERO-Suite-<Version>-windows-amd64.exe -Algorithm SHA256
+   Get-Content .\checksums.txt
+   ```
+3. Chạy tệp cài đặt (mặc định cài vào `%LOCALAPPDATA%\Programs\HCMUT-ERO-Suite` không cần quyền Administrator; toàn bộ dữ liệu hiện có trong `%APPDATA%` được sao lưu trước khi nâng cấp và giữ nguyên khi gỡ cài đặt).
+
+### 2. Kiểm tra nhanh phiên bản qua dòng lệnh (`--version`)
+Ứng dụng hỗ trợ xuất nhanh tên và phiên bản ra stdout mà không khởi tạo cửa sổ Chromium hay khóa single-instance:
+
+```powershell
+& "$env:LOCALAPPDATA\Programs\HCMUT-ERO-Suite\HCMUT-ERO-Suite.exe" --version | Out-String
+```
+
+Kết quả mong đợi có dạng `HCMUT-ERO-Suite <Version>` với exit code `0`.
+
+---
+
+## Bản quyền
+
+Phát hành theo giấy phép MIT — xem chi tiết tại tệp [LICENSE](LICENSE). Ghi chú thay đổi từng phiên bản được lưu tại [change.md](change.md).
